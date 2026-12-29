@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <title>Phare de voix</title>
+  <meta name="description" content="Un phare qui s’allume quand tu parles trop fort.">
+  <!-- Seuls les fichiers de l’appli peuvent se charger. La page ne peut rien envoyer, même par erreur. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#041d21">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- La scène : la mer monte avec la voix, le phare s’allume quand elle atteint la limite. -->
+  <div class="scene" id="scene">
+    <svg class="phare" viewBox="0 0 260 760" aria-hidden="true">
+      <defs>
+        <linearGradient id="faisceau" x1="1" x2="0"><stop stop-color="#ffb37c" stop-opacity=".5"/><stop offset="1" stop-color="#ffb37c" stop-opacity="0"/></linearGradient>
+        <radialGradient id="halo"><stop stop-color="#ffb37c" stop-opacity=".55"/><stop offset="1" stop-color="#ffb37c" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g class="eclat">
+        <path fill="url(#faisceau)" d="M128 76-330-30v250L128 106z"/>
+        <circle cx="150" cy="90" r="130" fill="url(#halo)"/>
+      </g>
+      <g id="dessin">
+        <!-- rocher -->
+        <path fill="#164a50" d="M0 760c8-130 34-250 76-312 14-22 40-28 60-18 24-12 58-8 76 20 34 56 46 180 50 310z"/>
+        <path fill="#0e3a40" d="M196 436c8 4 12 8 16 14 34 56 46 180 50 310h-78c14-110 22-220 12-324z"/>
+        <!-- tour et fenêtres -->
+        <path fill="#dcefe9" d="M119 126h62l19 318q-50 16-100 0z"/>
+        <path fill="#a7c9c4" d="M161 126h20l19 318q-14 5-30 7z"/>
+        <path fill="#12444a" d="M143 190h14v26h-14zM143 280h14v28h-14zM142 372h16v30h-16z"/>
+        <!-- lanterne : verre éteint, puis allumé par-dessus -->
+        <path fill="#1b5358" d="M127 62h46v54h-46z"/>
+        <path class="eclat" fill="#ffd9b8" d="M127 62h46v54h-46z"/>
+        <path fill="none" stroke="#a8483d" stroke-width="4" d="M127 62v54M142.500 62v54M157.500 62v54M173 62v54"/>
+        <path fill="#a8483d" d="M116 64c4-24 20-38 34-42 14 4 30 18 34 42zM102 114h96v13h-96z"/>
+        <circle cx="150" cy="18" r="6" fill="#a8483d"/>
+        <path fill="none" stroke="#a8483d" stroke-width="3" d="M106 96h88M106 96v18M194 96v18"/>
+      </g>
+    </svg>
+    <svg class="mer" aria-hidden="true">
+      <defs><linearGradient id="eau" x2="0" y2="1"><stop stop-color="#1c8183" stop-opacity=".8"/><stop offset=".45" stop-color="#0f5a60" stop-opacity=".95"/><stop offset="1" stop-color="#0b454b"/></linearGradient></defs>
+      <path id="eauForme" fill="url(#eau)"/>
+      <path id="crete" fill="none" stroke="#a9e6db" stroke-width="2.500" stroke-linecap="round"/>
+    </svg>
+    <p class="limite" aria-hidden="true">Trop fort</p>
+  </div>
+
+  <header>
+    <span>Phare de voix</span>
+    <button id="ouvrir" type="button">Réglages</button>
+  </header>
+
+  <!-- Les écrans : app.js en montre un seul à la fois (attribut hidden). -->
+  <main>
+    <section data-ecran="accueil">
+      <h1>Parle sans surveiller ton téléphone.</h1>
+      <div class="bas">
+        <p>Quand tu parles trop fort, le phare s’allume et tout l’écran éclaire.</p>
+        <button class="principal" id="commencer" type="button">Commencer</button>
+        <button class="second" id="ajuster" type="button" hidden>Refaire le réglage de ma voix</button>
+        <p class="petit">Ton téléphone mesure le volume, jamais les mots. Rien n’est enregistré ni envoyé.</p>
+      </div>
+    </section>
+
+    <section data-ecran="reglage" hidden>
+      <h1>Parle comme à quelqu’un en face de toi.</h1>
+      <div class="bas">
+        <p>Laisse ton téléphone là où il va rester. Quand le volume est bon, touche le bouton.</p>
+        <p class="petit" id="aide">Difficile à juger ? Demande à quelqu’un de confiance de te le dire.</p>
+        <button class="principal" id="bon" type="button">Ce volume est bon</button>
+      </div>
+    </section>
+
+    <section data-ecran="ecoute" hidden>
+      <h1 id="etat">Je t’écoute.</h1>
+      <div class="bas">
+        <p id="consigne">L’écran va s’assombrir. Il s’allume seulement si tu parles trop fort.</p>
+        <button class="second" id="arreter" type="button">Arrêter</button>
+      </div>
+    </section>
+
+    <section data-ecran="bloque" hidden>
+      <h1 id="souci">Le micro est bloqué.</h1>
+      <div class="bas">
+        <p id="solution">Permets le micro pour ce site dans les réglages de ton navigateur, puis réessaie.</p>
+        <button class="principal" id="reessayer" type="button">Réessayer</button>
+        <button class="second" id="sansMicro" type="button">Voir la démo sans micro</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="veille" id="veille"></div>
+
+  <div class="signal" id="signal">
+    <p class="message" id="message" role="alert"></p>
+    <svg class="phare" viewBox="0 0 260 760" aria-hidden="true"><use href="#dessin"/><path class="eclat" d="M127 62h46v54h-46z"/></svg>
+  </div>
+
+  <dialog id="reglages" aria-labelledby="titreReglages">
+    <div class="tete">
+      <h2 id="titreReglages">Réglages</h2>
+      <button id="fermer" type="button">Fermer</button>
+    </div>
+    <fieldset>
+      <legend id="lMarge">Quand avertir</legend>
+      <div>
+        <input type="range" id="marge" min="4" max="16" step="1" aria-labelledby="lMarge">
+        <div class="bouts"><span>Plus tôt</span><span>Plus tard</span></div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Attendre avant d’avertir</legend>
+      <div class="choix">
+        <label><input type="radio" name="attente" value="0.5">½ s</label>
+        <label><input type="radio" name="attente" value="1">1 s</label>
+        <label><input type="radio" name="attente" value="2">2 s</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Écran</legend>
+      <div class="choix">
+        <label><input type="radio" name="ecran" value="clignote">Clignote</label>
+        <label><input type="radio" name="ecran" value="fixe">Fixe</label>
+        <label><input type="radio" name="ecran" value="rien">Rien</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <label class="ligne"><b>Vibration</b><small id="noteVibration" hidden></small><input type="checkbox" role="switch" id="vibration"></label>
+      <label class="ligne"><b>Son doux</b><small>Utile avec un écouteur</small><input type="checkbox" role="switch" id="son"></label>
+    </fieldset>
+    <button class="second" id="essayer" type="button">Essayer le signal</button>
+    <button class="second" id="refaire" type="button">Refaire le réglage de ma voix</button>
+    <p class="droits">© <span id="annee">2026</span> DIYu</p>
+  </dialog>
+
+  <script src="moteur.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

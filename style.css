@@ -1,0 +1,211 @@
+/* Phare de voix. Mer de nuit et phare : l’abricot est réservé au signal, c’est la seule couleur vive. */
+
+:root {
+  color-scheme: dark;
+  --nuit: #06262b;
+  --creux: #0b454b;
+  --ecume: #a9e6db;
+  --abricot: #ffb37c;
+  --encre: #eaf7f4;
+  --pale: #b5d3cf;
+  --lampe: 0; /* de 0 (éteinte) à 1 (allumée), changée par app.js */
+  --cote: max(5vw, 20px, env(safe-area-inset-left, 0px));
+  --haut: env(safe-area-inset-top, 0px);
+  --dessous: max(22px, env(safe-area-inset-bottom, 0px));
+}
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--nuit);
+  color: var(--encre);
+  font: 17px/1.45 ui-rounded, "SF Pro Rounded", Nunito, "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, p { margin: 0; }
+h1, .message {
+  font-size: clamp(32px, 10vw, 46px);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  max-width: 11em;
+  text-wrap: balance;
+}
+button {
+  font: inherit;
+  color: inherit;
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible { outline: 3px solid var(--abricot); outline-offset: 3px; }
+
+/* ---------- La scène ---------- */
+.scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(#041d21, #0a343a 70%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.phare { position: absolute; bottom: 0; right: max(2vw, 50% - 520px); height: 76%; overflow: visible; }
+.mer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.eclat { opacity: var(--lampe); transition: opacity 0.15s; }
+.limite { /* la limite est toujours à 64 % de la hauteur, vis-à-vis le balcon du phare */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 64%;
+  padding: 0 var(--cote) 5px;
+  border-bottom: 2px dashed rgb(255 179 124 / 0.6);
+  font-size: 15px;
+  color: var(--abricot);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.avec-limite .limite { opacity: 1; }
+
+/* ---------- Les écrans ---------- */
+header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(8px + var(--haut)) 8px 0 var(--cote);
+  font-weight: 600;
+}
+header button { padding: 0 16px; font-weight: 600; color: var(--ecume); }
+section {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(72px + var(--haut)) var(--cote) var(--dessous);
+  pointer-events: none; /* le doigt atteint la mer derrière, sauf sur les boutons */
+}
+.bas { display: grid; gap: 12px; max-width: 440px; }
+.bas p { text-shadow: 0 0 4px var(--creux), 0 0 14px var(--creux); }
+.bas button { pointer-events: auto; padding: 0 26px; }
+.bas .principal {
+  min-height: 58px;
+  background: var(--ecume);
+  color: var(--nuit);
+  font-size: 19px;
+  font-weight: 700;
+}
+.second { border: 2px solid rgb(169 230 219 / 0.55); font-weight: 600; }
+.petit { font-size: 15px; color: var(--pale); }
+.erreur { color: var(--abricot); font-weight: 600; }
+
+/* ---------- Écran assombri : rien ne bouge dans le coin de l’œil, et la pile dure plus longtemps ---------- */
+.veille {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.en-veille .veille { /* le premier toucher réveille l’écran, sans toucher un bouton par accident */
+  opacity: 0.88;
+  pointer-events: auto;
+  transition: opacity 2s;
+}
+
+/* ---------- Le signal : 3 éclairs espacés de 0,6 s, puis une lumière fixe, le temps de lire ----------
+   Ne pas accélérer : au-delà de 3 éclairs par seconde, il y a un risque de crise d’épilepsie. */
+.signal {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  padding: calc(72px + var(--haut)) var(--cote);
+  background: var(--abricot);
+  color: var(--nuit);
+  opacity: 0;
+  pointer-events: none;
+}
+.signal .eclat { fill: #fff3e6; opacity: 1; }
+.signal.clignote { animation: clignoter 3s linear; }
+.signal.fixe { animation: eclairer 3s ease-out; }
+@keyframes clignoter {
+  0%, 100% { opacity: 0; }
+  2%, 11% { opacity: 1; }
+  17% { opacity: 0.3; }
+  22%, 31% { opacity: 1; }
+  37% { opacity: 0.3; }
+  42%, 90% { opacity: 1; }
+}
+@keyframes eclairer {
+  0%, 100% { opacity: 0; }
+  15%, 85% { opacity: 1; }
+}
+
+/* ---------- Les réglages ---------- */
+dialog {
+  width: 100%;
+  max-width: 520px;
+  max-height: 92%;
+  margin: auto auto 0;
+  padding: 20px 20px var(--dessous);
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  background: #0d4046;
+  color: inherit;
+  overflow: auto;
+}
+dialog::backdrop { background: rgb(2 16 19 / 0.7); }
+dialog h2 { font-size: 24px; line-height: 1.1; }
+.tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.tete button { padding: 0 8px; font-weight: 600; color: var(--ecume); }
+fieldset { margin: 0; padding: 14px 0; border: 0; border-top: 1px solid rgb(169 230 219 / 0.2); }
+legend { float: left; width: 100%; margin-bottom: 8px; font-weight: 600; }
+legend + * { clear: both; }
+
+.choix { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: #072c31; }
+.choix label { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 12px; cursor: pointer; }
+.choix input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.choix label:has(:checked) { background: var(--ecume); color: var(--nuit); font-weight: 700; }
+.choix label:has(:focus-visible) { outline: 3px solid var(--abricot); outline-offset: 2px; }
+
+.bouts { display: flex; justify-content: space-between; font-size: 15px; color: var(--pale); }
+input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 9px; background: #072c31; }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 9px; background: #072c31; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -12px; border-radius: 50%; background: var(--ecume); }
+input[type="range"]::-moz-range-thumb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--ecume); }
+
+.ligne { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 16px; min-height: 52px; padding: 5px 0; cursor: pointer; }
+.ligne b { font-weight: 600; }
+.ligne small { grid-row: 2; font-size: 15px; color: var(--pale); }
+.ligne input { appearance: none; -webkit-appearance: none; position: relative; grid-column: 2; grid-row: 1 / span 2; width: 54px; height: 32px; margin: 0; border-radius: 99px; background: #072c31; cursor: pointer; transition: background 0.2s; }
+.ligne input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--pale); transition: transform 0.2s; }
+.ligne input:checked { background: var(--ecume); }
+.ligne input:checked::after { transform: translateX(22px); background: var(--nuit); }
+.ligne input:disabled { opacity: 0.45; cursor: default; }
+.ligne:has(small[hidden]) input { grid-row: 1; }
+
+dialog .second { width: 100%; margin-top: 8px; }
+.droits { margin-top: 14px; text-align: center; font-size: 15px; color: var(--pale); }
+
+/* ---------- Petits écrans, et personnes qui demandent moins de mouvement ---------- */
+@media (max-height: 600px) {
+  section, .signal { padding-top: calc(58px + var(--haut)); }
+  h1, .message { font-size: 30px; }
+  body { font-size: 16px; }
+  .bas { gap: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .signal.clignote, .signal.fixe { animation: eclairer 3s ease-out !important; }
+}
